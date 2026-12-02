@@ -203,6 +203,36 @@ public class ExercisesControllerTests : BaseIntegrationTest, IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task ShouldDeleteExercise()
+    {
+        // Act
+        var response = await Client.DeleteAsync(_updateExerciseRoute);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var dbExercise = await Context.Exercises
+            .FirstOrDefaultAsync(x => x.Id == _secondTestExercise.Id);
+
+        dbExercise.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ShouldNotDeleteExerciseBecauseExerciseNotFound()
+    {
+        // Act
+        var response = await Client.DeleteAsync($"{ExercisesRoute}/{Guid.NewGuid()}");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var dbExercise = await Context.Exercises
+            .FirstOrDefaultAsync(x => x.Id == _secondTestExercise.Id);
+
+        dbExercise.Should().NotBeNull();
+    }
+
     private static CreateExerciseDto ToCreateDto(Exercise exercise, MuscleGroupId muscleGroupId) =>
         new(
             exercise.Title,
