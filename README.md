@@ -128,3 +128,24 @@ dotnet run --project src/Api
 ```
 
 Swagger UI is available in the Development environment at `/swagger`.
+
+## Tests
+
+Integration tests live under `tests/` and exercise the API over HTTP. A real
+PostgreSQL instance is started by Testcontainers, so Docker must be running.
+
+| Project | Purpose |
+| --- | --- |
+| `Tests.Common` | Web application factory, database container and base test class |
+| `Tests.Data` | Reusable domain objects for arrange steps |
+| `Api.Tests.Integration` | xUnit tests for the HTTP endpoints |
+
+```bash
+dotnet test
+```
+
+`IntegrationTestWebFactory` replaces the registered `DbContext` with one that
+points at the container and applies the migrations before the tests run.
+`Program` is declared as `public partial` so `WebApplicationFactory<Program>`
+can boot the API, and `appsettings.Test.json` supplies the test connection
+string.
