@@ -135,7 +135,86 @@ public class ExercisesControllerTests : BaseIntegrationTest, IAsyncLifetime
         exercisesCountAfter.Should().Be(exercisesCountBefore);
     }
 
+    [Fact]
+    public async Task ShouldUpdateExercise()
+    {
+        // Arrange
+        var request = ToUpdateDto(_thirdTestExercise, _firstMuscleGroup.Id);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_updateExerciseRoute, request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDto = await response.Content.ReadFromJsonAsync<ExerciseDto>();
+        responseDto.Should().NotBeNull();
+        responseDto!.Id.Should().Be(_secondTestExercise.Id.Value);
+
+        var dbExercise = await Context.Exercises
+            .Include(x => x.MuscleGroups)
+            .FirstOrDefaultAsync(x => x.Id == _secondTestExercise.Id);
+
+        dbExercise.Should().NotBeNull();
+        dbExercise!.Title.Should().Be(request.Title);
+        dbExercise.Description.Should().Be(request.Description);
+        dbExercise.CaloriesPerHour.Should().Be(request.CaloriesPerHour);
+        dbExercise.RequiresEquipment.Should().Be(request.RequiresEquipment);
+        dbExercise.Sets.Should().Be(request.Sets);
+        dbExercise.Reps.Should().Be(request.Reps);
+        dbExercise.MuscleGroups.Should().ContainSingle(x => x.MuscleGroupId == _firstMuscleGroup.Id);
+    }
+
+    [Fact]
+    public async Task ShouldNotUpdateExerciseBecauseTitleAlreadyTaken()
+    {
+        // Arrange
+        var request = ToUpdateDto(_fourthTestExercise, _firstMuscleGroup.Id);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(_updateExerciseRoute, request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        var dbUpdatedExercise = await Context.Exercises
+            .FirstOrDefaultAsync(x => x.Id == _secondTestExercise.Id);
+        dbUpdatedExercise.Should().NotBeNull();
+        dbUpdatedExercise!.Title.Should().Be(_secondTestExercise.Title);
+
+        var dbConflictingExercise = await Context.Exercises
+            .FirstOrDefaultAsync(x => x.Id == _fourthTestExercise.Id);
+        dbConflictingExercise.Should().NotBeNull();
+        dbConflictingExercise!.Title.Should().Be(_fourthTestExercise.Title);
+    }
+
+    [Fact]
+    public async Task ShouldNotUpdateExerciseBecauseExerciseNotFound()
+    {
+        // Arrange
+        var request = ToUpdateDto(_thirdTestExercise, _firstMuscleGroup.Id);
+
+        // Act
+        var response = await Client.PutAsJsonAsync(
+            $"{ExercisesRoute}/{Guid.NewGuid()}",
+            request);
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     private static CreateExerciseDto ToCreateDto(Exercise exercise, MuscleGroupId muscleGroupId) =>
+        new(
+            exercise.Title,
+            exercise.Description,
+            exercise.CaloriesPerHour,
+            exercise.RequiresEquipment,
+            exercise.Sets,
+            exercise.Reps,
+            new[] { muscleGroupId.Value },
+            Attributes: null);
+
+    private static UpdateExerciseDto ToUpdateDto(Exercise exercise, MuscleGroupId muscleGroupId) =>
         new(
             exercise.Title,
             exercise.Description,
