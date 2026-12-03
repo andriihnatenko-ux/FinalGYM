@@ -1,6 +1,7 @@
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Infrastructure.Persistence.Repositories;
+using Infrastructure.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -13,8 +14,19 @@ public static class ConfigurePersistenceServices
 {
     public static void AddPersistenceServices(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
-        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString);
+        services.AddOptions<DatabaseSettings>()
+            .Bind(configuration.GetSection(DatabaseSettings.SectionName))
+            .Validate(
+                settings => !string.IsNullOrWhiteSpace(settings.DefaultConnection),
+                "Connection string 'ConnectionStrings:DefaultConnection' is not configured.")
+            .ValidateOnStart();
+
+        var databaseSettings = configuration
+            .GetSection(DatabaseSettings.SectionName)
+            .Get<DatabaseSettings>()
+            ?? throw new InvalidOperationException("Database settings are not configured.");
+
+        var dataSourceBuilder = new NpgsqlDataSourceBuilder(databaseSettings.DefaultConnection);
         var dataSource = dataSourceBuilder.Build();
 
         services.AddDbContext<ApplicationDbContext>(options => options
