@@ -25,7 +25,6 @@ namespace Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Domain.Exercises.Exercise", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -78,7 +77,6 @@ namespace Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Domain.Exercises.ExerciseImage", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -122,7 +120,6 @@ namespace Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Domain.MuscleGroups.MuscleGroup", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
@@ -145,6 +142,73 @@ namespace Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_muscle_groups_name");
 
                     b.ToTable("muscle_groups", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Workouts.Workout", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTime>("ScheduledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_at");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_workouts");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_workouts_name");
+
+                    b.ToTable("workouts", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Workouts.WorkoutExercise", b =>
+                {
+                    b.Property<Guid>("WorkoutId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workout_id");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exercise_id");
+
+                    b.Property<int>("Reps")
+                        .HasColumnType("integer")
+                        .HasColumnName("reps");
+
+                    b.Property<int>("Sets")
+                        .HasColumnType("integer")
+                        .HasColumnName("sets");
+
+                    b.HasKey("WorkoutId", "ExerciseId")
+                        .HasName("pk_workout_exercises");
+
+                    b.HasIndex("ExerciseId")
+                        .HasDatabaseName("ix_workout_exercises_exercise_id");
+
+                    b.ToTable("workout_exercises", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Exercises.Exercise", b =>
@@ -212,11 +276,37 @@ namespace Infrastructure.Persistence.Migrations
                     b.Navigation("MuscleGroup");
                 });
 
+            modelBuilder.Entity("Domain.Workouts.WorkoutExercise", b =>
+                {
+                    b.HasOne("Domain.Exercises.Exercise", "Exercise")
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_workout_exercises_exercises_exercise_id");
+
+                    b.HasOne("Domain.Workouts.Workout", "Workout")
+                        .WithMany("Exercises")
+                        .HasForeignKey("WorkoutId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_workout_exercises_workouts_workout_id");
+
+                    b.Navigation("Exercise");
+
+                    b.Navigation("Workout");
+                });
+
             modelBuilder.Entity("Domain.Exercises.Exercise", b =>
                 {
                     b.Navigation("Images");
 
                     b.Navigation("MuscleGroups");
+                });
+
+            modelBuilder.Entity("Domain.Workouts.Workout", b =>
+                {
+                    b.Navigation("Exercises");
                 });
 #pragma warning restore 612, 618
         }

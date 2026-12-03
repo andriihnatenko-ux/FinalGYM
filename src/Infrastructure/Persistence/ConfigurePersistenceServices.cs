@@ -54,5 +54,8 @@ public static class ConfigurePersistenceServices
         services.AddScoped<MuscleGroupRepository>();
         services.AddScoped<IMuscleGroupRepository>(provider => provider.GetRequiredService<MuscleGroupRepository>());
         services.AddScoped<IMuscleGroupQueries>(provider => provider.GetRequiredService<MuscleGroupRepository>());
+        services.AddScoped<WorkoutRepository>();
+        services.AddScoped<IWorkoutRepository>(provider => provider.GetRequiredService<WorkoutRepository>());
+        services.AddScoped<IWorkoutQueries>(provider => provider.GetRequiredService<WorkoutRepository>());
     }
 }

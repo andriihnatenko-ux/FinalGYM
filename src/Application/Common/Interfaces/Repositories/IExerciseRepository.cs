@@ -9,6 +9,10 @@ public interface IExerciseRepository
 
     Task<Option<Exercise>> GetByTitle(string title, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Exercise>> GetByIds(
+        IReadOnlyCollection<ExerciseId> ids,
+        CancellationToken cancellationToken);
+
     Task<Exercise> Add(Exercise exercise, CancellationToken cancellationToken);
 
     Task<Exercise> Update(Exercise exercise, CancellationToken cancellationToken);

@@ -37,6 +37,15 @@ public class ExerciseRepository(ApplicationDbContext context) : IExerciseReposit
         return entity is null ? Option<Exercise>.None : entity;
     }
 
+    public async Task<IReadOnlyList<Exercise>> GetByIds(
+        IReadOnlyCollection<ExerciseId> ids,
+        CancellationToken cancellationToken)
+    {
+        return await context.Exercises
+            .Where(x => ids.Contains(x.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<Exercise> Add(Exercise exercise, CancellationToken cancellationToken)
     {
         await context.Exercises.AddAsync(exercise, cancellationToken);
