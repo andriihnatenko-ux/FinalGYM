@@ -28,6 +28,12 @@ to one or more `MuscleGroup`s. Images uploaded for an exercise are tracked as
 difficulty, required equipment and free-form notes and is persisted as a
 single PostgreSQL `jsonb` column.
 
+As an extension beyond the minimum scope, the API also models **workout
+plans**: a `Workout` has a unique name, a description, a scheduled date and a
+list of exercises with planned sets and reps (`WorkoutExercise`). Workouts
+reuse the existing `Exercise` catalogue and do not change the role mapping
+above.
+
 ## Projects
 
 | Project | Responsibility |
@@ -70,7 +76,9 @@ does not change.
 
 Repository lookups return `Option<T>` rather than nullable references, and
 command handlers return `Either<TError, TResult>`. Controllers unwrap the
-result with `Match`, mapping the error side to a response.
+result with `Match`, mapping the error side to a response. The exercise and
+workout update handlers open a transaction through `ITransactionManager`,
+commit on `Right` and let the transaction roll back on `Left` or an exception.
 
 ## Error handling
 
@@ -81,17 +89,20 @@ Each aggregate has an exception hierarchy in `Application`:
 | `...AlreadyExistsException` | `409 Conflict` |
 | `...NotFoundException` | `404 Not Found` |
 | `ExerciseGroupsNotFoundException` | `404 Not Found` with the missing ids |
+| `WorkoutExercisesNotFoundException` | `404 Not Found` with the missing ids |
 | `...UnhandledException` | `500 Internal Server Error` |
 
 `ExerciseErrorFactory` and `MuscleGroupErrorFactory` in `Api` convert those
 errors into `ObjectResult`s, so controllers stay free of `try`/`catch` blocks.
+`WorkoutErrorFactory` does the same for the workout aggregate.
 
 ## Persistence
 
 PostgreSQL is accessed through EF Core with snake_case naming. The connection
-string lives in `src/Api/appsettings.Development.json` under
-`ConnectionStrings:DefaultConnection`. Migrations are applied automatically on
-startup.
+string is bound to the strongly typed `DatabaseSettings` class from
+`ConnectionStrings:DefaultConnection` and validated on startup. Local
+development uses the default in `src/Api/appsettings.Development.json`.
+Migrations are applied automatically on startup.
 
 ```bash
 dotnet ef migrations add <Name> --project src/Infrastructure --startup-project src/Api --output-dir Persistence/Migrations
@@ -118,16 +129,43 @@ dotnet ef migrations add <Name> --project src/Infrastructure --startup-project s
 | `GET` | `/muscle-groups/{id}` | Get a single muscle group |
 | `POST` | `/muscle-groups` | Create a muscle group |
 
+### Workouts
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/workouts` | List workouts with their exercises |
+| `GET` | `/workouts/{id}` | Get a single workout |
+| `POST` | `/workouts` | Create a workout |
+| `PUT` | `/workouts/{id}` | Update a workout and re-sync its exercises |
+| `DELETE` | `/workouts/{id}` | Delete a workout |
+
 Creating or updating an exercise requires at least one existing muscle group
-id. Duplicate titles and duplicate muscle group names return `409`.
+id. Duplicate titles and duplicate muscle group names return `409`. Workouts
+follow the same rules: the name is unique, every referenced exercise must
+exist, and `PUT` replaces the planned exercise list in one transaction.
 
 ## Run
+
+If PostgreSQL is not already running locally, start one that matches the
+default connection string:
+
+```bash
+docker run --name gym-postgres \
+  -e POSTGRES_PASSWORD=4321 \
+  -e POSTGRES_DB=gym-db \
+  -p 5432:5432 \
+  -d postgres:latest
+```
+
+Then start the API:
 
 ```bash
 dotnet run --project src/Api
 ```
 
-Swagger UI is available in the Development environment at `/swagger`.
+The database schema is created automatically by the committed EF Core
+migrations on startup. Swagger UI is available in the Development environment
+at `/swagger`.
 
 ## Tests
 
@@ -145,7 +183,10 @@ dotnet test
 ```
 
 `IntegrationTestWebFactory` replaces the registered `DbContext` with one that
-points at the container and applies the migrations before the tests run.
+points at the container and applies the migrations before the tests run. It
+also replaces the real notification service and file storage with in-memory
+test doubles, so tests never send notifications or write uploads to disk.
 `Program` is declared as `public partial` so `WebApplicationFactory<Program>`
 can boot the API, and `appsettings.Test.json` supplies the test connection
-string.
+string. Each test class seeds data in `InitializeAsync` and removes it in
+`DisposeAsync`.
