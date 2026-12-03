@@ -12,16 +12,13 @@ public static class SetupModule
             options.Filters.Add<ValidationExceptionFilter>();
         });
 
-        services.AddCors();
-    }
-
-    private static void AddCors(this IServiceCollection services)
-    {
         services.AddCors(options =>
+        {
             options.AddDefaultPolicy(policy =>
                 policy.SetIsOriginAllowed(_ => true)
                     .AllowAnyHeader()
                     .AllowAnyMethod()
-                    .AllowCredentials()));
+                    .AllowCredentials());
+        });
     }
 }
