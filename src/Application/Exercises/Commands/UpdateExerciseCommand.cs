@@ -1,3 +1,4 @@
+using Application.Common.Interfaces;
 using Application.Common.Interfaces.Repositories;
 using Application.Exercises.Exceptions;
 using Domain.Exercises;
@@ -22,7 +23,8 @@ public record UpdateExerciseCommand : IRequest<Either<ExerciseException, Exercis
 
 public class UpdateExerciseCommandHandler(
     IExerciseRepository exerciseRepository,
-    IMuscleGroupRepository muscleGroupRepository)
+    IMuscleGroupRepository muscleGroupRepository,
+    ITransactionManager transactionManager)
     : IRequestHandler<UpdateExerciseCommand, Either<ExerciseException, Exercise>>
 {
     public async Task<Either<ExerciseException, Exercise>> Handle(
@@ -64,6 +66,8 @@ public class UpdateExerciseCommandHandler(
 
         try
         {
+            await using var transaction = await transactionManager.BeginTransactionAsync(cancellationToken);
+
             exercise.UpdateDetails(
                 request.Title,
                 request.Description,
@@ -79,6 +83,9 @@ public class UpdateExerciseCommandHandler(
             await exerciseRepository.Update(exercise, cancellationToken);
 
             var reloadedExercise = await exerciseRepository.GetById(exercise.Id, cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+
             return reloadedExercise.Match(x => x, () => exercise);
         }
         catch (Exception exception)

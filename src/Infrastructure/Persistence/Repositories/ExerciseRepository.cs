@@ -46,24 +46,14 @@ public class ExerciseRepository(ApplicationDbContext context) : IExerciseReposit
 
     public async Task<Exercise> Update(Exercise exercise, CancellationToken cancellationToken)
     {
-        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
-        try
+        if (context.Entry(exercise).State == EntityState.Detached)
         {
-            if (context.Entry(exercise).State == EntityState.Detached)
-            {
-                context.Exercises.Update(exercise);
-            }
-
-            await context.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-
-            return exercise;
+            context.Exercises.Update(exercise);
         }
-        catch
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
-        }
+
+        await context.SaveChangesAsync(cancellationToken);
+
+        return exercise;
     }
 
     public async Task Delete(Exercise exercise, CancellationToken cancellationToken)

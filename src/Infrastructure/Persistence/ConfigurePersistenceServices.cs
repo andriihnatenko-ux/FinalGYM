@@ -1,3 +1,4 @@
+using Application.Common.Interfaces;
 using Application.Common.Interfaces.Queries;
 using Application.Common.Interfaces.Repositories;
 using Infrastructure.Persistence.Repositories;
@@ -41,6 +42,7 @@ public static class ConfigurePersistenceServices
             }));
 
         services.AddScoped<ApplicationDbContextInitialiser>();
+        services.AddScoped<ITransactionManager, EfTransactionManager>();
         services.AddRepositories();
     }
 
