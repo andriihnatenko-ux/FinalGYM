@@ -12,11 +12,16 @@ public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebFact
 
     protected readonly ApplicationDbContext Context;
     protected readonly HttpClient Client;
+    protected readonly TestNotificationService NotificationService;
+    protected readonly TestFileStorage FileStorage;
 
     protected BaseIntegrationTest(IntegrationTestWebFactory factory)
     {
         _scope = factory.Services.CreateScope();
         Context = _scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        NotificationService = factory.NotificationService;
+        FileStorage = factory.FileStorage;
 
         Client = factory.WithWebHostBuilderMock()
             .CreateClient(new WebApplicationFactoryClientOptions

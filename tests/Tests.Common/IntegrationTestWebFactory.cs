@@ -1,3 +1,4 @@
+using Application.Common.Interfaces;
 using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -20,10 +21,18 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
         .WithPassword("postgres")
         .Build();
 
+    public TestNotificationService NotificationService { get; } = new();
+
+    public TestFileStorage FileStorage { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder
-            .ConfigureTestServices(services => RegisterDatabase(services))
+            .ConfigureTestServices(services =>
+            {
+                RegisterDatabase(services);
+                RegisterTestDoubles(services);
+            })
             .ConfigureAppConfiguration((_, config) =>
             {
                 config.AddJsonFile("appsettings.Test.json");
@@ -55,6 +64,15 @@ public class IntegrationTestWebFactory : WebApplicationFactory<Program>, IAsyncL
     public new Task DisposeAsync()
     {
         return _dbContainer.DisposeAsync().AsTask();
+    }
+
+    private void RegisterTestDoubles(IServiceCollection services)
+    {
+        services.RemoveServiceByType(typeof(INotificationService));
+        services.AddSingleton<INotificationService>(NotificationService);
+
+        services.RemoveServiceByType(typeof(IFileStorage));
+        services.AddSingleton<IFileStorage>(FileStorage);
     }
 }
 
