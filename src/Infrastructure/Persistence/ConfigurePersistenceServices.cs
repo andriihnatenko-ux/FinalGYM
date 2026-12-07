@@ -57,5 +57,8 @@ public static class ConfigurePersistenceServices
         services.AddScoped<WorkoutRepository>();
         services.AddScoped<IWorkoutRepository>(provider => provider.GetRequiredService<WorkoutRepository>());
         services.AddScoped<IWorkoutQueries>(provider => provider.GetRequiredService<WorkoutRepository>());
+        services.AddScoped<ClientRepository>();
+        services.AddScoped<IClientRepository>(provider => provider.GetRequiredService<ClientRepository>());
+        services.AddScoped<IClientQueries>(provider => provider.GetRequiredService<ClientRepository>());
     }
 }

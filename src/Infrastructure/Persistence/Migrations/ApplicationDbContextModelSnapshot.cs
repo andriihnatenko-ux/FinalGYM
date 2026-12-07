@@ -22,6 +22,75 @@ namespace Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Domain.Clients.Client", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Age")
+                        .HasColumnType("integer")
+                        .HasColumnName("age");
+
+                    b.Property<decimal>("BodyFatPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("body_fat_percentage");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("timezone('utc', now())");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("first_name");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("gender");
+
+                    b.Property<decimal>("HeightCm")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("height_cm");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("last_name");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<decimal>("WeightKg")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("weight_kg");
+
+                    b.Property<Guid?>("WorkoutId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workout_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_clients");
+
+                    b.HasIndex("FirstName")
+                        .HasDatabaseName("ix_clients_first_name");
+
+                    b.HasIndex("LastName")
+                        .HasDatabaseName("ix_clients_last_name");
+
+                    b.HasIndex("WorkoutId")
+                        .HasDatabaseName("ix_clients_workout_id");
+
+                    b.ToTable("clients", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Exercises.Exercise", b =>
                 {
                     b.Property<Guid>("Id")
@@ -209,6 +278,17 @@ namespace Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_workout_exercises_exercise_id");
 
                     b.ToTable("workout_exercises", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Clients.Client", b =>
+                {
+                    b.HasOne("Domain.Workouts.Workout", "Workout")
+                        .WithMany()
+                        .HasForeignKey("WorkoutId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_clients_workouts_workout_id");
+
+                    b.Navigation("Workout");
                 });
 
             modelBuilder.Entity("Domain.Exercises.Exercise", b =>

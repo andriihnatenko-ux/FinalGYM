@@ -1,4 +1,5 @@
 using System.Reflection;
+using Domain.Clients;
 using Domain.Exercises;
 using Domain.Workouts;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Workout> Workouts { get; init; }
 
     public DbSet<WorkoutExercise> WorkoutExercises { get; init; }
+
+    public DbSet<Client> Clients { get; init; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
