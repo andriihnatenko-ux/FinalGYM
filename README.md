@@ -18,6 +18,7 @@ The domain is a gym training catalogue.
 | Link entity | `ExerciseMuscleGroup` |
 | Attachment entity | `ExerciseImage` |
 | Owned value object | `ExerciseAttributes` (stored as `jsonb`) |
+| Client profile | `Client` |
 
 An `Exercise` has a unique title, a description, calories burned per hour,
 an equipment flag, sets, reps, an owned `Attributes` value object and belongs
@@ -34,6 +35,12 @@ list of exercises with planned sets and reps (`WorkoutExercise`). Workouts
 reuse the existing `Exercise` catalogue and do not change the role mapping
 above.
 
+A **client profile** stores the first and last name, age, height, weight,
+body-fat percentage and gender of a gym member. A client can optionally be
+assigned to a workout plan through `Client.WorkoutId`; the link is nullable,
+so clients without a programme are valid. Deleting a workout clears the link
+instead of deleting the client.
+
 ## Projects
 
 | Project | Responsibility |
@@ -46,8 +53,9 @@ above.
 ## Architecture
 
 Write operations are modelled as MediatR commands handled in `Application`.
-Read operations go through the `IExerciseQueries` and `IMuscleGroupQueries`
-interfaces, so controllers never depend on the write side for reads.
+Read operations go through the `IExerciseQueries`, `IMuscleGroupQueries`,
+`IWorkoutQueries` and `IClientQueries` interfaces, so controllers never depend
+on the write side for reads.
 
 ```csharp
 [HttpPost]
@@ -69,10 +77,10 @@ handled by `[ApiController]` in the same shape.
 
 ## Typed identifiers
 
-`Exercise`, `MuscleGroup` and `ExerciseImage` expose strongly typed ids
-(`ExerciseId`, `MuscleGroupId`, `ExerciseImageId`) instead of raw `Guid`s.
-EF Core value converters keep the database columns as `uuid`, so the schema
-does not change.
+`Exercise`, `MuscleGroup`, `ExerciseImage`, `Workout` and `Client` expose
+strongly typed ids (`ExerciseId`, `MuscleGroupId`, `ExerciseImageId`,
+`WorkoutId`, `ClientId`) instead of raw `Guid`s. EF Core value converters keep
+the database columns as `uuid`, so the schema does not change.
 
 Repository lookups return `Option<T>` rather than nullable references, and
 command handlers return `Either<TError, TResult>`. Controllers unwrap the
@@ -90,11 +98,13 @@ Each aggregate has an exception hierarchy in `Application`:
 | `...NotFoundException` | `404 Not Found` |
 | `ExerciseGroupsNotFoundException` | `404 Not Found` with the missing ids |
 | `WorkoutExercisesNotFoundException` | `404 Not Found` with the missing ids |
+| `ClientWorkoutNotFoundException` | `404 Not Found` with the missing workout id |
+| `MuscleGroupInUseException` | `409 Conflict` |
 | `...UnhandledException` | `500 Internal Server Error` |
 
-`ExerciseErrorFactory` and `MuscleGroupErrorFactory` in `Api` convert those
-errors into `ObjectResult`s, so controllers stay free of `try`/`catch` blocks.
-`WorkoutErrorFactory` does the same for the workout aggregate.
+`ExerciseErrorFactory`, `MuscleGroupErrorFactory`, `WorkoutErrorFactory` and
+`ClientErrorFactory` in `Api` convert those errors into `ObjectResult`s, so
+controllers stay free of `try`/`catch` blocks.
 
 ## Persistence
 
@@ -114,7 +124,7 @@ dotnet ef migrations add <Name> --project src/Infrastructure --startup-project s
 
 | Method | Route | Description |
 | --- | --- | --- |
-| `GET` | `/exercises` | List exercises with muscle groups and images |
+| `GET` | `/exercises?search={text}` | List exercises, optionally filtered by title |
 | `GET` | `/exercises/{id}` | Get a single exercise |
 | `POST` | `/exercises` | Create an exercise |
 | `PUT` | `/exercises/{id}` | Update an exercise |
@@ -125,24 +135,39 @@ dotnet ef migrations add <Name> --project src/Infrastructure --startup-project s
 
 | Method | Route | Description |
 | --- | --- | --- |
-| `GET` | `/muscle-groups` | List muscle groups |
+| `GET` | `/muscle-groups?search={text}` | List muscle groups, optionally filtered by name |
 | `GET` | `/muscle-groups/{id}` | Get a single muscle group |
 | `POST` | `/muscle-groups` | Create a muscle group |
+| `PUT` | `/muscle-groups/{id}` | Rename a muscle group |
+| `DELETE` | `/muscle-groups/{id}` | Delete a muscle group that is not used by any exercise |
 
 ### Workouts
 
 | Method | Route | Description |
 | --- | --- | --- |
-| `GET` | `/workouts` | List workouts with their exercises |
+| `GET` | `/workouts?search={text}` | List workouts, optionally filtered by name |
 | `GET` | `/workouts/{id}` | Get a single workout |
 | `POST` | `/workouts` | Create a workout |
 | `PUT` | `/workouts/{id}` | Update a workout and re-sync its exercises |
 | `DELETE` | `/workouts/{id}` | Delete a workout |
 
+### Clients
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/clients?search={text}` | List clients, optionally filtered by first or last name |
+| `GET` | `/clients/{id}` | Get a single client |
+| `POST` | `/clients` | Create a client, optionally linked to a workout |
+| `PUT` | `/clients/{id}` | Update a client and its optional workout link |
+| `DELETE` | `/clients/{id}` | Delete a client |
+
 Creating or updating an exercise requires at least one existing muscle group
 id. Duplicate titles and duplicate muscle group names return `409`. Workouts
 follow the same rules: the name is unique, every referenced exercise must
 exist, and `PUT` replaces the planned exercise list in one transaction.
+Clients accept an optional `workoutId`; when it is supplied the workout must
+exist, otherwise the API returns `404`. A muscle group referenced by an
+exercise cannot be deleted (`409`).
 
 ## Run
 
