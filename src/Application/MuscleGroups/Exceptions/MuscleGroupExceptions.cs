@@ -17,6 +17,11 @@ public class MuscleGroupAlreadyExistsException(MuscleGroupId muscleGroupId, stri
 public class MuscleGroupNotFoundException(MuscleGroupId muscleGroupId)
     : MuscleGroupException(muscleGroupId, $"Muscle group not found under id {muscleGroupId}");
 
+public class MuscleGroupInUseException(MuscleGroupId muscleGroupId)
+    : MuscleGroupException(
+        muscleGroupId,
+        $"Muscle group {muscleGroupId} is used by at least one exercise and cannot be deleted");
+
 public class MuscleGroupUnhandledException(
     MuscleGroupId muscleGroupId,
     Exception? innerException = null)

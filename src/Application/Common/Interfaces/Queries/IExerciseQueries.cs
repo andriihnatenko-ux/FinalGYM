@@ -5,7 +5,7 @@ namespace Application.Common.Interfaces.Queries;
 
 public interface IExerciseQueries
 {
-    Task<IReadOnlyList<Exercise>> GetAll(CancellationToken cancellationToken);
+    Task<IReadOnlyList<Exercise>> GetAll(string? search, CancellationToken cancellationToken);
 
     Task<Option<Exercise>> GetById(ExerciseId id, CancellationToken cancellationToken);
 }

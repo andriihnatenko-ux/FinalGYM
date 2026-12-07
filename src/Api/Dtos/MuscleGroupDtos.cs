@@ -11,3 +11,6 @@ public record MuscleGroupDto(Guid Id, string Name, DateTime CreatedAt)
 
 public record CreateMuscleGroupDto(
     [Required, MinLength(3), MaxLength(255)] string Name);
+
+public record UpdateMuscleGroupDto(
+    [Required, MinLength(3), MaxLength(255)] string Name);

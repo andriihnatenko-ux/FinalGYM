@@ -13,5 +13,11 @@ public interface IMuscleGroupRepository
         IReadOnlyCollection<MuscleGroupId> ids,
         CancellationToken cancellationToken);
 
+    Task<bool> IsInUse(MuscleGroupId id, CancellationToken cancellationToken);
+
     Task<MuscleGroup> Add(MuscleGroup muscleGroup, CancellationToken cancellationToken);
+
+    Task<MuscleGroup> Update(MuscleGroup muscleGroup, CancellationToken cancellationToken);
+
+    Task Delete(MuscleGroup muscleGroup, CancellationToken cancellationToken);
 }

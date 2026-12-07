@@ -8,12 +8,22 @@ namespace Infrastructure.Persistence.Repositories;
 
 public class WorkoutRepository(ApplicationDbContext context) : IWorkoutRepository, IWorkoutQueries
 {
-    public async Task<IReadOnlyList<Workout>> GetAll(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Workout>> GetAll(string? search, CancellationToken cancellationToken)
     {
-        return await context.Workouts
+        var query = context.Workouts
             .AsNoTracking()
             .Include(x => x.Exercises)
             .ThenInclude(x => x.Exercise)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{search.Trim()}%";
+            query = query.Where(x => EF.Functions.ILike(x.Name, pattern));
+        }
+
+        return await query
+            .OrderBy(x => x.ScheduledAt)
             .ToListAsync(cancellationToken);
     }
 

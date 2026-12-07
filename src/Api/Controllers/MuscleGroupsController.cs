@@ -13,9 +13,11 @@ namespace Api.Controllers;
 public class MuscleGroupsController(ISender sender, IMuscleGroupQueries muscleGroupQueries) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<MuscleGroupDto>>> GetMuscleGroups(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<MuscleGroupDto>>> GetMuscleGroups(
+        [FromQuery] string? search,
+        CancellationToken cancellationToken)
     {
-        var muscleGroups = await muscleGroupQueries.GetAll(cancellationToken);
+        var muscleGroups = await muscleGroupQueries.GetAll(search, cancellationToken);
         return Ok(muscleGroups.Select(MuscleGroupDto.FromDomainModel).ToList());
     }
 
@@ -42,6 +44,36 @@ public class MuscleGroupsController(ISender sender, IMuscleGroupQueries muscleGr
                 var dto = MuscleGroupDto.FromDomainModel(muscleGroup);
                 return CreatedAtAction(nameof(GetMuscleGroup), new { id = dto.Id }, dto);
             },
+            error => error.ToObjectResult());
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<MuscleGroupDto>> UpdateMuscleGroup(
+        Guid id,
+        [FromBody] UpdateMuscleGroupDto request,
+        CancellationToken cancellationToken)
+    {
+        var command = new UpdateMuscleGroupCommand
+        {
+            Id = id,
+            Name = request.Name
+        };
+
+        var result = await sender.Send(command, cancellationToken);
+
+        return result.Match<ActionResult<MuscleGroupDto>>(
+            muscleGroup => MuscleGroupDto.FromDomainModel(muscleGroup),
+            error => error.ToObjectResult());
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteMuscleGroup(Guid id, CancellationToken cancellationToken)
+    {
+        var command = new DeleteMuscleGroupCommand { Id = id };
+        var result = await sender.Send(command, cancellationToken);
+
+        return result.Match<IActionResult>(
+            _ => NoContent(),
             error => error.ToObjectResult());
     }
 }

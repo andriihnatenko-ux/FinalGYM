@@ -13,9 +13,11 @@ namespace Api.Controllers;
 public class ExercisesController(ISender sender, IExerciseQueries exerciseQueries) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<ExerciseDto>>> GetExercises(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<ExerciseDto>>> GetExercises(
+        [FromQuery] string? search,
+        CancellationToken cancellationToken)
     {
-        var exercises = await exerciseQueries.GetAll(cancellationToken);
+        var exercises = await exerciseQueries.GetAll(search, cancellationToken);
         return Ok(exercises.Select(ExerciseDto.FromDomainModel).ToList());
     }
 

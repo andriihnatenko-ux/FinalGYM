@@ -8,10 +8,20 @@ namespace Infrastructure.Persistence.Repositories;
 
 public class MuscleGroupRepository(ApplicationDbContext context) : IMuscleGroupRepository, IMuscleGroupQueries
 {
-    public async Task<IReadOnlyList<MuscleGroup>> GetAll(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<MuscleGroup>> GetAll(string? search, CancellationToken cancellationToken)
     {
-        return await context.MuscleGroups
+        var query = context.MuscleGroups
             .AsNoTracking()
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{search.Trim()}%";
+            query = query.Where(x => EF.Functions.ILike(x.Name, pattern));
+        }
+
+        return await query
+            .OrderBy(x => x.Name)
             .ToListAsync(cancellationToken);
     }
 
@@ -40,10 +50,33 @@ public class MuscleGroupRepository(ApplicationDbContext context) : IMuscleGroupR
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<bool> IsInUse(MuscleGroupId id, CancellationToken cancellationToken)
+    {
+        return await context.ExerciseMuscleGroups
+            .AnyAsync(x => x.MuscleGroupId == id, cancellationToken);
+    }
+
     public async Task<MuscleGroup> Add(MuscleGroup muscleGroup, CancellationToken cancellationToken)
     {
         await context.MuscleGroups.AddAsync(muscleGroup, cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
         return muscleGroup;
+    }
+
+    public async Task<MuscleGroup> Update(MuscleGroup muscleGroup, CancellationToken cancellationToken)
+    {
+        if (context.Entry(muscleGroup).State == EntityState.Detached)
+        {
+            context.MuscleGroups.Update(muscleGroup);
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+        return muscleGroup;
+    }
+
+    public async Task Delete(MuscleGroup muscleGroup, CancellationToken cancellationToken)
+    {
+        context.MuscleGroups.Remove(muscleGroup);
+        await context.SaveChangesAsync(cancellationToken);
     }
 }

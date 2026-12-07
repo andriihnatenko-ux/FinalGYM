@@ -86,6 +86,20 @@ public class ExercisesControllerTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShouldSearchExercisesByTitle()
+    {
+        // Act
+        var response = await Client.GetAsync($"{ExercisesRoute}?search=second");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<ExerciseDto>>();
+        responseDtos.Should().NotBeNull();
+        responseDtos.Should().ContainSingle(x => x.Id == _secondTestExercise.Id.Value);
+    }
+
+    [Fact]
     public async Task ShouldCreateExercise()
     {
         // Arrange

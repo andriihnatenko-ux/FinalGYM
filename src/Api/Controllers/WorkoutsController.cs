@@ -14,9 +14,10 @@ public class WorkoutsController(ISender sender, IWorkoutQueries workoutQueries) 
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<WorkoutDto>>> GetWorkouts(
+        [FromQuery] string? search,
         CancellationToken cancellationToken)
     {
-        var workouts = await workoutQueries.GetAll(cancellationToken);
+        var workouts = await workoutQueries.GetAll(search, cancellationToken);
         return Ok(workouts.Select(WorkoutDto.FromDomainModel).ToList());
     }
 

@@ -17,6 +17,10 @@ public static class MuscleGroupErrorFactory
             {
                 StatusCode = StatusCodes.Status404NotFound
             },
+            MuscleGroupInUseException => new ObjectResult(error.Message)
+            {
+                StatusCode = StatusCodes.Status409Conflict
+            },
             MuscleGroupUnhandledException => new ObjectResult(error.Message)
             {
                 StatusCode = StatusCodes.Status500InternalServerError

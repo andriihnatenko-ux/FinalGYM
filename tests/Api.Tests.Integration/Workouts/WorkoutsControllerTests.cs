@@ -191,6 +191,20 @@ public class WorkoutsControllerTests : BaseIntegrationTest, IAsyncLifetime
     }
 
     [Fact]
+    public async Task ShouldSearchWorkoutsByName()
+    {
+        // Act
+        var response = await Client.GetAsync($"{WorkoutsRoute}?search=First");
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var responseDtos = await response.Content.ReadFromJsonAsync<List<WorkoutDto>>();
+        responseDtos.Should().NotBeNull();
+        responseDtos.Should().ContainSingle(x => x.Id == _firstWorkout.Id.Value);
+    }
+
+    [Fact]
     public async Task ShouldReturnWorkout()
     {
         // Act
